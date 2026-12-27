@@ -1,0 +1,238 @@
+<Window
+    x:Class="gui_semantic_onnx_gpu_WPF.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Title="Makers - Semantic Segmentation WPF (ONNX) GPU"
+    WindowState="Maximized" MinWidth="1000" MinHeight="650"
+    UseLayoutRounding="True" SnapsToDevicePixels="True"
+    FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="14"
+    Loaded="Window_Loaded" Closing="Window_Closing">
+
+    <Grid>
+        <Grid.Background>
+            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                <GradientStop Color="#FFF1F8" Offset="0" />
+                <GradientStop Color="#EEF4FF" Offset="0.5" />
+                <GradientStop Color="#EFFFF6" Offset="1" />
+            </LinearGradientBrush>
+        </Grid.Background>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- ================= Header ================= -->
+        <Border Height="72">
+            <Border.Background>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                    <GradientStop Color="#FF4D9D" Offset="0" />
+                    <GradientStop Color="#7C4DFF" Offset="0.55" />
+                    <GradientStop Color="#00C2FF" Offset="1" />
+                </LinearGradientBrush>
+            </Border.Background>
+            <Grid Margin="28,0">
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="📟 Makers - Face Parsing" FontSize="26" FontWeight="Bold" Foreground="White" />
+                    <TextBlock Text="Semantic Segmentation • DeepLabv3+ ResNet50 • ONNX Runtime GPU" FontSize="12" Foreground="#E8E3FF" />
+                </StackPanel>
+                <Border HorizontalAlignment="Right" VerticalAlignment="Center" CornerRadius="16" Background="#33FFFFFF" Padding="14,6">
+                    <TextBlock Text="💻 WPF" Foreground="White" FontWeight="SemiBold" />
+                </Border>
+            </Grid>
+        </Border>
+
+        <!-- ================= Body ================= -->
+        <Grid Grid.Row="1" Margin="16">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="340" />
+                <ColumnDefinition Width="16" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Sidebar (shadow lives on a sibling Border so text is never blurred) -->
+            <Border Background="White" CornerRadius="22">
+                <Border.Effect>
+                    <DropShadowEffect BlurRadius="24" ShadowDepth="4" Opacity="0.14" Color="#7C4DFF" />
+                </Border.Effect>
+            </Border>
+            <Border CornerRadius="22" BorderBrush="#E6DDFB" BorderThickness="1">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0">
+                    <StackPanel Margin="20,6,20,20">
+                        <TextBlock Text="🎮 MODE" Style="{StaticResource SectionTitle}" Foreground="#7C4DFF" />
+                        <RadioButton GroupName="mode" Tag="0" Content="🖼️  Image"  Style="{StaticResource ModeTile}" IsChecked="True" Checked="Mode_Checked" />
+                        <RadioButton GroupName="mode" Tag="1" Content="📷  Webcam" Style="{StaticResource ModeTile}" Checked="Mode_Checked" />
+                        <RadioButton GroupName="mode" Tag="2" Content="🎞️  Video"  Style="{StaticResource ModeTile}" Checked="Mode_Checked" />
+                        <RadioButton GroupName="mode" Tag="3" Content="📁  Folder" Style="{StaticResource ModeTile}" Checked="Mode_Checked" />
+
+                        <TextBlock Text="📦 MODEL" Style="{StaticResource SectionTitle}" Foreground="#FF4D9D" />
+                        <Button Content="📦 Load model (ONNX)" Click="LoadModel_Click" Style="{StaticResource ActionButton}"
+                                Background="#FF4D9D" Margin="0,3,0,8" />
+                        <TextBlock x:Name="ModelText" Text="(no model)" FontWeight="SemiBold" TextWrapping="Wrap" />
+                        <TextBlock x:Name="ModelInfo" FontSize="12" Foreground="#666666" TextWrapping="Wrap" Margin="0,2,0,0" />
+                        <TextBlock Style="{StaticResource HintText}"
+                                   Text="Tip: any semantic-segmentation ONNX works (any class count). Classes beyond the style palette get random colors." />
+
+                        <TextBlock Text="🎚️ SLIDERS" Style="{StaticResource SectionTitle}" Foreground="#00A3D9" />
+                        <Grid>
+                            <TextBlock Text="🎨 Mask transparency (alpha)" />
+                            <TextBlock x:Name="AlphaVal" Text="0.50" HorizontalAlignment="Right" FontWeight="Bold" Foreground="#7C4DFF" />
+                        </Grid>
+                        <Slider x:Name="AlphaSlider" Style="{StaticResource PopSlider}" Foreground="#7C4DFF"
+                                Minimum="0" Maximum="1" TickFrequency="0.05" IsSnapToTickEnabled="True" Value="0.5"
+                                ValueChanged="Alpha_Changed" Margin="0,4,0,12" />
+                        <Grid>
+                            <TextBlock Text="🧪 Mask threshold (0 = off)" />
+                            <TextBlock x:Name="ThreshVal" Text="off" HorizontalAlignment="Right" FontWeight="Bold" Foreground="#00A3D9" />
+                        </Grid>
+                        <Slider x:Name="ThreshSlider" Style="{StaticResource PopSlider}" Foreground="#00A3D9"
+                                Minimum="0" Maximum="1" TickFrequency="0.05" IsSnapToTickEnabled="True" Value="0"
+                                ValueChanged="Thresh_Changed" Margin="0,4,0,0" />
+
+                        <TextBlock Text="🧬 PREPROCESSING" Style="{StaticResource SectionTitle}" Foreground="#00B8A9" />
+                        <Border Background="#F2FBF9" BorderBrush="#CDEFEA" BorderThickness="1" CornerRadius="16" Padding="14">
+                            <StackPanel>
+                                <TextBlock Text="Mean / Std" FontSize="12" Foreground="#5E6B69" Margin="0,0,0,4" />
+                                <ComboBox x:Name="NormCombo" SelectedIndex="2" SelectionChanged="Combo_Changed">
+                                    <ComboBoxItem Content="ImageNet (0.485,0.456,0.406 / 0.229,0.224,0.225)" />
+                                    <ComboBoxItem Content="All 0.5 / 0.5" />
+                                    <ComboBoxItem Content="None" />
+                                </ComboBox>
+                                <CheckBox x:Name="DivSwitch" Content="Normalize (÷ 255.0)" Style="{StaticResource SwitchBox}"
+                                          Margin="0,14,0,0" Checked="Pre_Changed" Unchecked="Pre_Changed" />
+                                <TextBlock Text="Channel order" FontSize="12" Foreground="#5E6B69" Margin="0,14,0,4" />
+                                <ComboBox x:Name="OrderCombo" SelectedIndex="0" SelectionChanged="Combo_Changed">
+                                    <ComboBoxItem Content="BGR (original app)" />
+                                    <ComboBoxItem Content="RGB" />
+                                </ComboBox>
+                            </StackPanel>
+                        </Border>
+                        <TextBlock Style="{StaticResource HintText}"
+                                   Text="Default matches the bundled LaPa model (raw BGR 0-255). Typical PyTorch exports: RGB + ÷255 + ImageNet." />
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+
+            <!-- Main area -->
+            <Grid Grid.Column="2">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="16" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <!-- Toolbar -->
+                <Grid>
+                    <Border Background="White" CornerRadius="22">
+                        <Border.Effect>
+                            <DropShadowEffect BlurRadius="24" ShadowDepth="4" Opacity="0.14" Color="#7C4DFF" />
+                        </Border.Effect>
+                    </Border>
+                    <Border CornerRadius="22" BorderBrush="#E6DDFB" BorderThickness="1" Padding="16,10,6,10">
+                        <Grid>
+                        <WrapPanel x:Name="PanelImage">
+                            <WrapPanel.Resources>
+                                <Style TargetType="Button" BasedOn="{StaticResource ActionButton}">
+                                    <Setter Property="Background" Value="#FF4D9D" />
+                                </Style>
+                            </WrapPanel.Resources>
+                            <Button Content="🖼️ Load Image" Click="Img_Load" />
+                            <Button Content="🧹 Clear" Click="Img_Clear" />
+                            <Button Content="💾 Save Result" Click="Img_Save" />
+                        </WrapPanel>
+                        <WrapPanel x:Name="PanelWebcam" Visibility="Collapsed">
+                            <WrapPanel.Resources>
+                                <Style TargetType="Button" BasedOn="{StaticResource ActionButton}">
+                                    <Setter Property="Background" Value="#00B8A9" />
+                                </Style>
+                            </WrapPanel.Resources>
+                            <Button Content="▶️ Start Webcam" Click="Cam_Start" />
+                            <Button Content="🔄 Swap Cam" Click="Cam_Swap" />
+                            <Button Content="⏹️ Stop" Click="Cam_Stop" />
+                            <Button Content="🧹 Clear" Click="Cam_Clear" />
+                            <Button Content="📸 Capture" Click="Cam_Capture" />
+                            <Button Content="🔎 Rescan" Click="Cam_Rescan" />
+                        </WrapPanel>
+                        <WrapPanel x:Name="PanelVideo" Visibility="Collapsed">
+                            <WrapPanel.Resources>
+                                <Style TargetType="Button" BasedOn="{StaticResource ActionButton}">
+                                    <Setter Property="Background" Value="#FF8A00" />
+                                </Style>
+                            </WrapPanel.Resources>
+                            <Button Content="🎞️ Select Video" Click="Vid_Select" />
+                            <Button x:Name="PlayPauseBtn" Content="▶ Play" Click="Vid_PlayPause" MinWidth="110" />
+                            <Button Content="⏹️ Stop" Click="Vid_Stop" />
+                            <Button Content="🧹 Clear" Click="Vid_Clear" />
+                        </WrapPanel>
+                        <WrapPanel x:Name="PanelFolder" Visibility="Collapsed">
+                            <WrapPanel.Resources>
+                                <Style TargetType="Button" BasedOn="{StaticResource ActionButton}">
+                                    <Setter Property="Background" Value="#7C4DFF" />
+                                </Style>
+                            </WrapPanel.Resources>
+                            <Button Content="📁 Load Folder" Click="Fld_Load" />
+                            <Button Content="🎲 Shuffle 4 Images" Click="Fld_Shuffle" />
+                            <Button Content="🧹 Clear" Click="Fld_Clear" />
+                            <Button Content="💾 Save Result" Click="Fld_Save" />
+                        </WrapPanel>
+                        </Grid>
+                    </Border>
+                </Grid>
+
+                <!-- Result view -->
+                <Border Grid.Row="2" CornerRadius="22" BorderBrush="#D9CCFA" BorderThickness="2" Background="#14111F">
+                    <Grid Margin="8">
+                        <Image x:Name="View" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" />
+                        <TextBlock x:Name="Hint" Text="🙂 Pick a mode, load something, and watch the faces get parsed!"
+                                   Foreground="#B9A8FF" FontSize="20" HorizontalAlignment="Center" VerticalAlignment="Center" />
+
+                        <!-- FPS overlay (video / webcam) -->
+                        <Border x:Name="FpsBadge" Visibility="Collapsed" HorizontalAlignment="Left" VerticalAlignment="Top"
+                                Margin="12" Padding="14,6" CornerRadius="14" Background="#B3000000" BorderBrush="#66FFD166" BorderThickness="1">
+                            <TextBlock x:Name="FpsText" Text="⚡ FPS 0.0" Foreground="#FFD166" FontWeight="Bold" FontSize="16" />
+                        </Border>
+
+                        <!-- Floating mask style buttons -->
+                        <Border HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,18" Padding="12,10,2,10"
+                                CornerRadius="26" Background="#CC1A1430" BorderBrush="#66FFFFFF" BorderThickness="1">
+                            <StackPanel Orientation="Horizontal">
+                        <ToggleButton x:Name="Style0" Tag="0" Click="Style_Click" Style="{StaticResource StyleChip}" IsChecked="True">
+                            <StackPanel>
+                                <TextBlock Text="🌈 Classic" FontWeight="SemiBold" FontSize="12" Margin="0,0,0,6" />
+                                <StackPanel Orientation="Horizontal"><Rectangle Width="24" Height="12" RadiusX="4" RadiusY="4" Fill="#FF9900" Margin="0,0,3,0" /><Rectangle Width="24" Height="12" RadiusX="4" RadiusY="4" Fill="#99FF66" Margin="0,0,3,0" /><Rectangle Width="24" Height="12" RadiusX="4" RadiusY="4" Fill="#66FFFF" Margin="0,0,3,0" /><Rectangle Width="24" Height="12" RadiusX="4" RadiusY="4" Fill="#0099FF" Margin="0,0,3,0" /><Rectangle Width="24" Height="12" RadiusX="4" RadiusY="4" Fill="#FF66FF" Margin="0,0,3,0" /></StackPanel>
+                            </StackPanel>
+                        </ToggleButton>
+                        <ToggleButton x:Name="Style1" Tag="1" Click="Style_Click" Style="{StaticResource StyleChip}">
+                            <StackPanel>
+                                <TextBlock Text="🔀 Swap RGB" FontWeight="SemiBold" FontSize="12" Margin="0,0,0,6" />
+                                <StackPanel Orientation="Horizontal"><Rectangle Width="24" Height="12" RadiusX="4" RadiusY="4" Fill="#0099FF" Margin="0,0,3,0" /><Rectangle Width="24" Height="12" RadiusX="4" RadiusY="4" Fill="#66FF99" Margin="0,0,3,0" /><Rectangle Width="24" Height="12" RadiusX="4" RadiusY="4" Fill="#FFFF66" Margin="0,0,3,0" /><Rectangle Width="24" Height="12" RadiusX="4" RadiusY="4" Fill="#FF9900" Margin="0,0,3,0" /><Rectangle Width="24" Height="12" RadiusX="4" RadiusY="4" Fill="#FF66FF" Margin="0,0,3,0" /></StackPanel>
+                            </StackPanel>
+                        </ToggleButton>
+                        <ToggleButton x:Name="Style2" Tag="2" Click="Style_Click" Style="{StaticResource StyleChip}">
+                            <StackPanel>
+                                <TextBlock Text="🌅 Sunset Pop" FontWeight="SemiBold" FontSize="12" Margin="0,0,0,6" />
+                                <StackPanel Orientation="Horizontal"><Rectangle Width="24" Height="12" RadiusX="4" RadiusY="4" Fill="#FF595E" Margin="0,0,3,0" /><Rectangle Width="24" Height="12" RadiusX="4" RadiusY="4" Fill="#FFCA3A" Margin="0,0,3,0" /><Rectangle Width="24" Height="12" RadiusX="4" RadiusY="4" Fill="#8AC926" Margin="0,0,3,0" /><Rectangle Width="24" Height="12" RadiusX="4" RadiusY="4" Fill="#1982C4" Margin="0,0,3,0" /><Rectangle Width="24" Height="12" RadiusX="4" RadiusY="4" Fill="#6A4C93" Margin="0,0,3,0" /></StackPanel>
+                            </StackPanel>
+                        </ToggleButton>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </Border>
+            </Grid>
+        </Grid>
+
+        <!-- ================= Status bar ================= -->
+        <Border Grid.Row="2" Background="#2B2D42" Padding="22,9">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Name="StatusText" Text="Ready" Foreground="White" TextTrimming="CharacterEllipsis" />
+                <TextBlock x:Name="ProviderText" Grid.Column="1" Margin="24,0" Foreground="#7CF5C8" />
+                <TextBlock x:Name="InfoText" Grid.Column="2" Foreground="#FFD166" />
+            </Grid>
+        </Border>
+    </Grid>
+</Window>
